@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Good morning, {{ session.username }} 👋{% endblock %}
+{% block page_sub %}LPU Cavite Scholarship Management System{% endblock %}
+
+{% block content %}
+
+{% if approved_application %}
+<div style="background:linear-gradient(135deg,#14532d,#16a34a);border-radius:10px;padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+  <div style="font-size:24px;">🎉</div>
+  <div style="flex:1;">
+    <div style="font-size:14px;font-weight:700;color:#fff;margin-bottom:2px;">Scholarship Approved!</div>
+    <div style="font-size:12px;color:#bbf7d0;">
+      Your <strong>{{ approved_application.scholarship.name }}</strong> application was approved.
+      {% if today_is_weekday %}
+        Please submit your <strong>hardcopies</strong> to the Scholarship Office today (Mon–Fri, 8 AM–5 PM).
+      {% else %}
+        The Scholarship Office is closed today. Please submit hardcopies on <strong>{{ next_weekday }}</strong>.
+      {% endif %}
+    </div>
+  </div>
+  <a href="{{ url_for('requirements', application_id=approved_application.application_id) }}" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;">View Documents →</a>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+  <div class="stat-card">
+    <div class="stat-label">Active Applications</div>
+    <div class="stat-value">{{ my_applications | length }}</div>
+    <div class="stat-sub">This semester</div>
+  </div>
+  <div class="stat-card gold-top">
+    <div class="stat-label">Docs Pending Upload</div>
+    <div class="stat-value gold">{{ pending_count }}</div>
+    <div class="stat-sub">Across all applications</div>
+  </div>
+  <div class="stat-card green-top">
+    <div class="stat-label">Current GPA</div>
+    <div class="stat-value green">{{ applicant.gpa if applicant else '—' }}</div>
+    <div class="stat-sub">{% if applicant and applicant.gpa <= 1.75 %}Eligible for JPL{% elif applicant %}Check eligibility{% else %}Complete profile{% endif %}</div>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+  <div class="lpu-card">
+    <div class="lpu-card-header">
+      <h6>Open Scholarships</h6>
+      <a href="{{ url_for('scholarships') }}" style="color:#ffcccc;font-size:11px;text-decoration:none;">View all →</a>
+    </div>
+    <div class="gold-strip"></div>
+    <div class="lpu-card-body" style="padding:10px 12px;">
+      {% if open_scholarships %}
+        {% for s in open_scholarships[:4] %}
+        <div class="schol-item" style="padding:9px 10px;">
+          <div style="min-width:0;">
+            <div class="schol-name">{{ s.name }}</div>
+            <div class="schol-meta">Deadline: {{ s.deadline.strftime('%b %d, %Y') }}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            {% if approved_application %}
+              <span style="font-size:11px;color:#9ca3af;">Awarded</span>
+            {% elif applicant and s.scholarship_id in my_applications | selectattr('status', '!=', 'draft') | map(attribute='scholarship_id') | list %}
+              <span style="font-size:11px;color:#16a34a;font-weight:600;">✓ Applied</span>
+            {% elif applicant and s.scholarship_id in my_applications | selectattr('status', 'equalto', 'draft') | map(attribute='scholarship_id') | list %}
+              <a href="{{ url_for('apply', scholarship_id=s.scholarship_id) }}" style="font-size:11px;color:#3730a3;font-weight:600;text-decoration:none;">Continue →</a>
+            {% elif s.status == 'open' %}
+              <a href="{{ url_for('apply', scholarship_id=s.scholarship_id) }}" class="btn-lpu btn-lpu-sm">Apply</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:20px;color:#9ca3af;font-size:13px;"><div style="font-size:28px;margin-bottom:6px;">🎓</div>No open scholarships.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="lpu-card">
+    <div class="lpu-card-header"><h6>Recent Activity</h6></div>
+    <div class="gold-strip"></div>
+    <div class="lpu-card-body" style="padding:10px 12px;">
+      {% if my_applications %}
+        {% for app in my_applications[:5] %}
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #f0e0e0;">
+          <div style="width:7px;height:7px;border-radius:50%;flex-shrink:0;background:{% if app.status=='approved' %}#16a34a{% elif app.status=='rejected' %}#dc2626{% else %}#d97706{% endif %};"></div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12px;font-weight:600;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ app.scholarship.name }}</div>
+            <div style="font-size:11px;color:#6b7280;">{{ app.applied_at.strftime('%b %d, %Y') }}</div>
+          </div>
+          <span class="badge-{{ app.status }}">{{ app.status | capitalize }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:20px;color:#9ca3af;font-size:13px;"><div style="font-size:28px;margin-bottom:6px;">📂</div>No applications yet.<br><a href="{{ url_for('scholarships') }}" style="color:var(--lpu-red);font-weight:600;font-size:12px;">Browse →</a></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div style="background:linear-gradient(135deg,#5C0000,#8B0000);border-radius:10px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+  <div>
+    <div style="font-size:13px;font-weight:700;color:#fff;margin-bottom:2px;">🤖 AI-Powered Tools</div>
+    <div style="font-size:11px;color:#ffcccc;">Check eligibility or ask ScholarBot about scholarships and requirements.</div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('eligibility_page') }}" class="btn-gold" style="padding:7px 14px;font-size:12px;">Check Eligibility</a>
+    <a href="{{ url_for('chat_page') }}" style="background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;text-decoration:none;">ScholarBot</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Scholarian{% endblock %} — LPU Cavite</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet"/>
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet"/>
+</head>
+<body>
+
+{% if session.user_id %}
+<!-- Sidebar layout for logged-in users -->
+<div class="d-flex" id="app-wrapper">
+
+  <!-- Sidebar -->
+  <nav id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">🏛️</div>
+      <div>
+        <div class="brand-name">Scholarian</div>
+        <div class="brand-sub">LPU Cavite</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">
+      {% if session.role == 'admin' %}Admin Panel{% else %}Student{% endif %}
+    </div>
+
+    {% if session.role == 'admin' %}
+      <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">
+        <i class="bi bi-speedometer2"></i> Dashboard
+      </a>
+      <a href="{{ url_for('admin_scholarships') }}" class="sidebar-link {% if 'scholarship' in request.endpoint %}active{% endif %}">
+        <i class="bi bi-award"></i> Scholarships
+      </a>
+      <a href="{{ url_for('admin_applications') }}" class="sidebar-link {% if 'application' in request.endpoint %}active{% endif %}">
+        <i class="bi bi-file-earmark-text"></i> Applications
+      </a>
+    {% else %}
+      <a href="{{ url_for('dashboard') }}" class="sidebar-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-house"></i> Dashboard
+      </a>
+      <a href="{{ url_for('scholarships') }}" class="sidebar-link {% if request.endpoint == 'scholarships' %}active{% endif %}">
+        <i class="bi bi-award"></i> Scholarships
+      </a>
+      <a href="{{ url_for('my_applications') }}" class="sidebar-link {% if request.endpoint == 'my_applications' %}active{% endif %}">
+        <i class="bi bi-folder"></i> My Applications
+      </a>
+      <div class="sidebar-section-label mt-3">AI Tools</div>
+      <a href="{{ url_for('eligibility_page') }}" class="sidebar-link {% if request.endpoint == 'eligibility_page' %}active{% endif %}">
+        <i class="bi bi-robot"></i> Eligibility Checker
+      </a>
+      <a href="{{ url_for('chat_page') }}" class="sidebar-link {% if request.endpoint == 'chat_page' %}active{% endif %}">
+        <i class="bi bi-chat-dots"></i> ScholarBot
+      </a>
+    {% endif %}
+
+    <div class="sidebar-bottom">
+      <div class="sidebar-user">
+        <div class="user-avatar">{{ session.username[0].upper() }}</div>
+        <div>
+          <div class="user-name">{{ session.username }}</div>
+          <div class="user-role">{{ session.role | capitalize }}</div>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="sidebar-link text-danger-lpu mt-2">
+        <i class="bi bi-box-arrow-left"></i> Logout
+      </a>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main id="main-content">
+    <div class="topbar">
+      <div>
+        <h5 class="topbar-title">{% block page_title %}{% endblock %}</h5>
+        <div class="topbar-sub">{% block page_sub %}{% endblock %}</div>
+      </div>
+      <div class="topbar-right">
+        <span class="badge-role {% if session.role == 'admin' %}badge-admin{% else %}badge-student{% endif %}">
+          {{ session.role | capitalize }}
+        </span>
+      </div>
+    </div>
+
+    <div class="content-area">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'danger' else ('warning' if category == 'warning' else ('success' if category == 'success' else 'info')) }} alert-dismissible fade show lpu-alert" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+
+{% else %}
+<!-- Auth layout (no sidebar) -->
+<div class="auth-layout">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div style="position:fixed;top:16px;right:16px;z-index:9999;min-width:280px;">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

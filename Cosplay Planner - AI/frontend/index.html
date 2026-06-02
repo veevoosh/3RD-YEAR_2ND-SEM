@@ -1,0 +1,33 @@
+<input id="character" placeholder="Enter character name">
+<button onclick="generate()">Generate</button>
+
+<pre id="output"></pre>
+
+<script>
+async function generate(){
+
+    const character = document.getElementById("character").value.trim();
+    if (!character) {
+        document.getElementById("output").textContent = "Please enter a character name.";
+        return;
+    }
+
+    const response = await fetch("http://127.0.0.1:8000/generate", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ character })
+    });
+
+    if (!response.ok) {
+        const err = await response.text();
+        document.getElementById("output").textContent = 'Server error: ' + err;
+        return;
+    }
+
+    const data = await response.json();
+
+    document.getElementById("output").textContent = data.result;
+}
+</script>

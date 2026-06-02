@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Manage Applications{% endblock %}
+{% block page_title %}Applications{% endblock %}
+{% block page_sub %}Review and approve or reject scholarship applications{% endblock %}
+
+{% block content %}
+<!-- Filter tabs -->
+<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+  {% for label, val in [('All', 'all'), ('Pending', 'pending'), ('Approved', 'approved'), ('Rejected', 'rejected')] %}
+  <a href="?status={{ val }}" style="padding:6px 16px;border-radius:20px;font-size:12px;font-weight:700;text-decoration:none;
+    {% if status_filter == val %}background:var(--lpu-red);color:#fff;{% else %}background:#fff;color:#6b7280;border:1px solid #e5e7eb;{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="lpu-card">
+  <div class="lpu-card-header">
+    <h6>Application List</h6>
+    <span style="color:#ffcccc;font-size:11px;">{{ applications | length }} record(s)</span>
+  </div>
+  <div class="gold-strip"></div>
+  <div class="lpu-card-body" style="padding:0;">
+    {% if applications %}
+    <table class="lpu-table">
+      <thead>
+        <tr>
+          <th>Applicant</th>
+          <th>Course / Year</th>
+          <th>GPA</th>
+          <th>Scholarship</th>
+          <th>Applied</th>
+          <th>Docs</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        {% set submitted_docs = app.applicant_reqs | selectattr('is_submitted') | list | length %}
+        {% set total_docs = app.applicant_reqs | length %}
+        <tr>
+          <td>
+            <div style="font-weight:700;">{{ app.applicant.full_name }}</div>
+            <div style="font-size:11px;color:#6b7280;">{{ app.applicant.student_no }}</div>
+          </td>
+          <td style="font-size:12px;">{{ app.applicant.course }}<br>Year {{ app.applicant.year_level }}</td>
+          <td style="font-weight:700;color:{{ '#16a34a' if app.applicant.gpa <= 1.75 else '#374151' }};">{{ app.applicant.gpa }}</td>
+          <td style="font-weight:600;">{{ app.scholarship.name }}</td>
+          <td style="font-size:12px;color:#6b7280;">{{ app.applied_at.strftime('%b %d, %Y') }}</td>
+          <td>
+            <button onclick="openDocs({{ app.application_id }})" style="background:none;border:none;cursor:pointer;font-size:12px;color:var(--lpu-red);font-weight:600;padding:0;">
+              📎 {{ submitted_docs }}/{{ total_docs }}
+            </button>
+          </td>
+          <td><span class="badge-{{ app.status }}">{{ app.status | capitalize }}</span></td>
+          <td style="white-space:nowrap;display:flex;gap:6px;">
+            <button onclick="openDocs({{ app.application_id }})" class="btn-lpu-outline btn-lpu-sm">View Docs</button>
+            {% if app.status == 'pending' %}
+            <button onclick="openReview({{ app.application_id }}, '{{ app.applicant.full_name }}', '{{ app.scholarship.name }}')" class="btn-lpu btn-lpu-sm">Review</button>
+            {% else %}
+            <button onclick="openReview({{ app.application_id }}, '{{ app.applicant.full_name }}', '{{ app.scholarship.name }}')" class="btn-lpu-outline btn-lpu-sm">Update</button>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:30px;color:#9ca3af;font-size:13px;">
+      <div style="font-size:36px;margin-bottom:8px;">📋</div>No applications found for this filter.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Docs data (hidden, read by JS) -->
+<script>
+const docsData = {
+  {% for app in applications %}
+  {{ app.application_id }}: {
+    name: "{{ app.applicant.full_name }}",
+    schol: "{{ app.scholarship.name }}",
+    docs: [
+      {% for ar in app.applicant_reqs %}
+      {
+        name: "{{ ar.requirement.requirement_name }}",
+        submitted: {{ 'true' if ar.is_submitted else 'false' }},
+        filePath: "{{ ar.file_path or '' }}",
+        submittedAt: "{{ ar.submitted_at.strftime('%b %d, %Y at %I:%M %p') if ar.submitted_at else '' }}"
+      },
+      {% endfor %}
+    ]
+  },
+  {% endfor %}
+};
+</script>
+
+<!-- Docs Modal -->
+<div id="docs-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;width:560px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;">
+    <div style="background:var(--lpu-red);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-size:14px;font-weight:700;color:#fff;" id="docs-modal-title">Uploaded Documents</div>
+        <div style="font-size:11px;color:#ffcccc;" id="docs-modal-sub"></div>
+      </div>
+      <button onclick="closeDocs()" style="background:rgba(255,255,255,.2);border:none;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;">✕</button>
+    </div>
+    <div style="padding:16px;overflow-y:auto;flex:1;" id="docs-modal-body"></div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div id="review-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:24px;width:420px;max-width:95vw;">
+    <h6 style="font-weight:700;color:var(--lpu-red);margin-bottom:4px;" id="modal-title">Review Application</h6>
+    <p style="font-size:12px;color:#6b7280;margin-bottom:16px;" id="modal-sub"></p>
+    <form method="POST" id="review-form">
+      <div style="margin-bottom:14px;">
+        <label class="lpu-form-label">Decision</label>
+        <select name="status" class="lpu-form-control">
+          <option value="pending">Pending</option>
+          <option value="approved">Approve</option>
+          <option value="rejected">Reject</option>
+        </select>
+      </div>
+      <div style="margin-bottom:18px;">
+        <label class="lpu-form-label">Remarks (optional)</label>
+        <textarea name="remarks" class="lpu-form-control" rows="2" placeholder="Leave a note for the applicant…"></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" onclick="closeReview()" class="btn-lpu-outline">Cancel</button>
+        <button type="submit" class="btn-lpu">Save Decision</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openDocs(appId) {
+  const data = docsData[appId];
+  if (!data) return;
+  document.getElementById('docs-modal-title').textContent = data.name + ' — Documents';
+  document.getElementById('docs-modal-sub').textContent = data.schol;
+
+  let html = '';
+  if (data.docs.length === 0) {
+    html = '<div style="text-align:center;padding:20px;color:#9ca3af;font-size:13px;">No document requirements for this scholarship.</div>';
+  } else {
+    data.docs.forEach(doc => {
+      const isImg = doc.filePath && (doc.filePath.endsWith('.jpg') || doc.filePath.endsWith('.jpeg') || doc.filePath.endsWith('.png'));
+      const isPdf = doc.filePath && doc.filePath.endsWith('.pdf');
+      const statusColor = doc.submitted ? '#16a34a' : '#d97706';
+      const statusText  = doc.submitted ? '✓ Uploaded' : '⚠ Not yet uploaded';
+
+      html += `<div style="border:1px solid ${doc.submitted ? '#bbf7d0' : '#fde68a'};background:${doc.submitted ? '#f0fdf4' : '#fffbea'};border-radius:8px;padding:12px 14px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <div style="font-size:13px;font-weight:600;color:#111;">${doc.name}</div>
+          <span style="font-size:11px;font-weight:700;color:${statusColor};">${statusText}</span>
+        </div>`;
+
+      if (doc.submitted && doc.filePath) {
+        html += `<div style="font-size:11px;color:#6b7280;margin-bottom:8px;">Uploaded ${doc.submittedAt} · ${doc.filePath.split('/').pop()}</div>`;
+
+        if (isImg) {
+          html += `<img src="/static/${doc.filePath}" style="max-width:100%;max-height:220px;border-radius:6px;border:1px solid #e5e7eb;object-fit:contain;" />
+            <div style="margin-top:6px;">
+              <a href="/static/${doc.filePath}" target="_blank" class="btn-lpu-outline btn-lpu-sm">Open full image ↗</a>
+            </div>`;
+        } else if (isPdf) {
+          html += `<div style="display:flex;gap:8px;align-items:center;">
+            <a href="/static/${doc.filePath}" target="_blank" class="btn-lpu btn-lpu-sm">Open PDF ↗</a>
+            <span style="font-size:11px;color:#6b7280;">Opens in a new tab</span>
+          </div>`;
+        }
+      } else if (!doc.submitted) {
+        html += `<div style="font-size:11px;color:#92400e;">Student has not uploaded this document yet.</div>`;
+      }
+
+      html += `</div>`;
+    });
+  }
+
+  document.getElementById('docs-modal-body').innerHTML = html;
+  document.getElementById('docs-modal').style.display = 'flex';
+}
+
+function closeDocs() { document.getElementById('docs-modal').style.display = 'none'; }
+
+function openReview(id, name, schol) {
+  document.getElementById('modal-title').textContent = 'Review Application';
+  document.getElementById('modal-sub').textContent = name + ' — ' + schol;
+  document.getElementById('review-form').action = '/admin/applications/' + id + '/review';
+  document.getElementById('review-modal').style.display = 'flex';
+}
+function closeReview() { document.getElementById('review-modal').style.display = 'none'; }
+
+// Close modals on backdrop click
+document.getElementById('docs-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeDocs();
+});
+document.getElementById('review-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeReview();
+});
+</script>
+{% endblock %}

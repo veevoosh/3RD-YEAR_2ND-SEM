@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}ScholarBot{% endblock %}
+{% block page_title %}ScholarBot{% endblock %}
+{% block page_sub %}AI-powered scholarship assistant{% endblock %}
+
+{% block content %}
+<div class="chat-wrap">
+  <div class="chat-header">
+    <div class="bot-avatar">🎓</div>
+    <div>
+      <div class="bot-name">ScholarBot</div>
+      <div style="font-size:10px;color:#ffcccc;">Powered by Nemotron</div>
+    </div>
+    <div class="online-dot"></div>
+  </div>
+
+  <div class="chat-messages" id="chat-messages">
+    <div class="msg-row">
+      <div class="msg-av bot">🎓</div>
+      <div class="bubble bot" id="welcome-bubble"></div>
+    </div>
+  </div>
+
+  <div class="chat-input-bar">
+    <textarea id="user-input" class="chat-field" rows="1" placeholder="Ask about scholarships, enrollment…"></textarea>
+    <button class="chat-send" id="send-btn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+const username = "{{ session.username[0].upper() }}";
+
+document.getElementById('welcome-bubble').innerHTML = marked.parse(
+`Hi there! I'm ScholarBot 👋\n\nI can help you with:\n- Scholarship eligibility and requirements\n- Application steps and deadlines\n- Enrollment and registration info\n- Financial aid questions\n\nWhat would you like to know?`
+);
+
+const win = document.getElementById('chat-messages');
+const inp = document.getElementById('user-input');
+const btn = document.getElementById('send-btn');
+
+function addBubble(role, text) {
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (role === 'user' ? ' user' : '');
+  const av = document.createElement('div');
+  av.className = 'msg-av ' + role;
+  av.textContent = role === 'user' ? username : '🎓';
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble ' + role;
+  if (role === 'bot') { bubble.innerHTML = marked.parse(text); }
+  else { bubble.textContent = text; }
+  if (role === 'user') { row.appendChild(bubble); row.appendChild(av); }
+  else { row.appendChild(av); row.appendChild(bubble); }
+  win.appendChild(row);
+  win.scrollTop = win.scrollHeight;
+  return bubble;
+}
+
+async function sendMessage() {
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = ''; inp.style.height = 'auto';
+  addBubble('user', msg);
+  btn.disabled = true;
+  const typingRow = document.createElement('div');
+  typingRow.className = 'msg-row';
+  typingRow.innerHTML = '<div class="msg-av bot">🎓</div><div class="bubble bot" style="color:#9ca3af;font-style:italic;">Typing…</div>';
+  win.appendChild(typingRow); win.scrollTop = win.scrollHeight;
+  try {
+    const res = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message:msg}) });
+    const data = await res.json();
+    typingRow.remove();
+    addBubble('bot', data.error ? 'Sorry, something went wrong.' : data.reply);
+  } catch(e) { typingRow.remove(); addBubble('bot','Network error. Please try again.'); }
+  btn.disabled = false; inp.focus();
+}
+
+inp.addEventListener('keydown', e => { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+inp.addEventListener('input', function(){ this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,120)+'px'; });
+</script>
+{% endblock %}

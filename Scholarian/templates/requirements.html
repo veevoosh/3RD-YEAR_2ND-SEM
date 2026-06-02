@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Requirements — {{ application.scholarship.name }}{% endblock %}
+{% block page_title %}Document Requirements{% endblock %}
+{% block page_sub %}{{ application.scholarship.name }}{% endblock %}
+
+{% block content %}
+<div>
+
+  <!-- Status + progress bar -->
+  <div class="lpu-card" style="margin-bottom:16px;">
+    <div class="lpu-card-body" style="padding:14px 16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:13px;font-weight:700;color:#111;">
+          Documents Uploaded
+          <span style="font-weight:400;color:#6b7280;margin-left:4px;">{{ submitted }}/{{ total }}</span>
+        </span>
+        <span class="badge-{{ application.status }}">{{ application.status | capitalize }}</span>
+      </div>
+      <div class="progress-lpu">
+        <div class="progress-lpu-fill" style="width:{{ progress }}%;"></div>
+      </div>
+      {% if application.remarks %}
+      <div style="margin-top:8px;font-size:12px;color:#6b7280;padding:8px;background:#fdf8f8;border-radius:6px;border-left:3px solid var(--lpu-gold);">
+        <strong>Admin Note:</strong> {{ application.remarks }}
+      </div>
+      {% endif %}
+
+      {% if application.status == 'approved' %}
+      <div style="margin-top:10px;padding:10px 12px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;font-size:12px;color:#166534;">
+        🎉 <strong>Congratulations!</strong> Your application has been approved. Please submit the <strong>hardcopies</strong> of your documents to the Scholarship Office during weekdays (Mon–Fri).
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- File type info -->
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <div style="background:#fdf8f8;border:1px solid #f0e0e0;border-radius:6px;padding:6px 12px;font-size:11px;color:#6b7280;">
+      📄 <strong>Documents</strong> — PDF only
+    </div>
+    <div style="background:#fdf8f8;border:1px solid #f0e0e0;border-radius:6px;padding:6px 12px;font-size:11px;color:#6b7280;">
+      🖼️ <strong>2x2 ID Photo</strong> — JPG or PNG
+    </div>
+  </div>
+
+  <!-- Requirements list -->
+  <div class="lpu-card">
+    <div class="lpu-card-header">
+      <h6>Required Documents</h6>
+      {% if application.status == 'approved' %}
+      <span style="font-size:11px;color:#ffcccc;">Approved — submit hardcopies to the office</span>
+      {% endif %}
+    </div>
+    <div class="gold-strip"></div>
+    <div class="lpu-card-body" style="padding:12px;">
+      {% for ar in application.applicant_reqs %}
+      {% set is_photo = 'photo' in ar.requirement.requirement_name.lower() or '2x2' in ar.requirement.requirement_name.lower() %}
+      <div class="req-item {{ 'done' if ar.is_submitted else 'todo' }}" style="flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:10px;width:100%;">
+          <div class="req-dot {{ 'done' if ar.is_submitted else 'todo' }}">
+            {{ '✓' if ar.is_submitted else '!' }}
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:13px;font-weight:600;color:#111;">{{ ar.requirement.requirement_name }}</div>
+            <div style="font-size:11px;color:#6b7280;">
+              {% if ar.requirement.description %}{{ ar.requirement.description }} · {% endif %}
+              {{ 'JPG or PNG' if is_photo else 'PDF format' }}
+            </div>
+          </div>
+          {% if ar.is_submitted %}
+            <div style="display:flex;align-items:center;gap:8px;">
+              {% if ar.file_path %}
+              <a href="{{ url_for('static', filename=ar.file_path) }}" target="_blank" style="font-size:11px;color:var(--lpu-red);text-decoration:none;font-weight:600;">View ↗</a>
+              {% endif %}
+              <span style="font-size:11px;color:#16a34a;font-weight:600;">✓ Uploaded</span>
+            </div>
+          {% endif %}
+        </div>
+
+        {% if ar.is_submitted %}
+        <div style="margin-left:30px;font-size:11px;color:#6b7280;">
+          Uploaded {{ ar.submitted_at.strftime('%b %d, %Y at %I:%M %p') }}
+          {% if ar.file_path %}· <span style="color:#374151;">{{ ar.file_path.split('/')[-1] }}</span>{% endif %}
+        </div>
+        <!-- Re-upload option -->
+        {% if application.status == 'pending' %}
+        <form method="POST" action="{{ url_for('submit_requirement', application_id=application.application_id, ar_id=ar.ar_id) }}" enctype="multipart/form-data" style="margin-left:30px;display:flex;align-items:center;gap:8px;">
+          <input type="file" name="document" accept="{{ '.jpg,.jpeg,.png' if is_photo else '.pdf' }}" style="font-size:11px;" required>
+          <button type="submit" class="btn-lpu-outline btn-lpu-sm">Replace</button>
+        </form>
+        {% endif %}
+
+        {% else %}
+        <!-- Upload form -->
+        <form method="POST" action="{{ url_for('submit_requirement', application_id=application.application_id, ar_id=ar.ar_id) }}" enctype="multipart/form-data" style="margin-left:30px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <input type="file" name="document" accept="{{ '.jpg,.jpeg,.png' if is_photo else '.pdf' }}" style="font-size:12px;color:#374151;" required>
+          <button type="submit" class="btn-lpu btn-lpu-sm">Upload</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="margin-top:14px;">
+    <a href="{{ url_for('my_applications') }}" class="btn-lpu-outline">← Back to Applications</a>
+  </div>
+</div>
+{% endblock %}

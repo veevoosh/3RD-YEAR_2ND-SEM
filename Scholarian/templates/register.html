@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="auth-card" style="max-width:500px;">
+  <div class="auth-card-header">
+    <div class="auth-logo">🏛️</div>
+    <div class="auth-title">Create Account</div>
+    <div class="auth-subtitle">Scholarian — LPU Cavite</div>
+  </div>
+  <div class="auth-card-body">
+    <form method="POST">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div>
+          <label class="lpu-form-label">First Name</label>
+          <input type="text" name="first_name" class="lpu-form-control" required>
+        </div>
+        <div>
+          <label class="lpu-form-label">Last Name</label>
+          <input type="text" name="last_name" class="lpu-form-control" required>
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="lpu-form-label">Student Number</label>
+        <input type="text" name="student_no" class="lpu-form-control" placeholder="e.g. 2023-2-00505" required>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="lpu-form-label">Username</label>
+        <input type="text" name="username" class="lpu-form-control" required>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="lpu-form-label">Email</label>
+        <input type="email" name="email" class="lpu-form-control" required>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div>
+          <label class="lpu-form-label">Course / Program</label>
+          <input type="text" name="course" class="lpu-form-control" placeholder="e.g. BSCS" required>
+        </div>
+        <div>
+          <label class="lpu-form-label">Year Level</label>
+          <select name="year_level" class="lpu-form-control">
+            <option value="1">1st Year</option>
+            <option value="2">2nd Year</option>
+            <option value="3">3rd Year</option>
+            <option value="4">4th Year</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+        <div>
+          <label class="lpu-form-label">GPA</label>
+          <input type="number" name="gpa" class="lpu-form-control" step="0.01" min="1.0" max="5.0" placeholder="e.g. 1.75" required>
+        </div>
+        <div>
+          <label class="lpu-form-label">Contact No.</label>
+          <input type="text" name="contact_no" class="lpu-form-control" placeholder="09xxxxxxxxx">
+        </div>
+      </div>
+      <div style="margin-bottom:18px;">
+        <label class="lpu-form-label">Password</label>
+        <input type="password" name="password" class="lpu-form-control" required>
+      </div>
+      <button type="submit" class="btn-lpu" style="width:100%;text-align:center;">Create Account</button>
+    </form>
+  </div>
+  <div class="auth-card-footer">
+    Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+  </div>
+</div>
+{% endblock %}

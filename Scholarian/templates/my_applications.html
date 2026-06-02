@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}My Applications{% endblock %}
+{% block page_title %}My Applications{% endblock %}
+{% block page_sub %}Track your scholarship applications and document status{% endblock %}
+
+{% block content %}
+<div class="lpu-card">
+  <div class="lpu-card-header">
+    <h6>Application History</h6>
+    <a href="{{ url_for('scholarships') }}" class="btn-lpu btn-lpu-sm">+ Apply Now</a>
+  </div>
+  <div class="gold-strip"></div>
+  <div class="lpu-card-body" style="padding:0;">
+    {% if applications %}
+    <table class="lpu-table">
+      <thead>
+        <tr>
+          <th>Scholarship</th>
+          <th>Applied On</th>
+          <th>Status</th>
+          <th>Docs</th>
+          <th>Notice</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td style="font-weight:700;">{{ app.scholarship.name }}</td>
+          <td style="font-size:12px;color:#6b7280;">{{ app.applied_at.strftime('%b %d, %Y') }}</td>
+          <td><span class="badge-{{ app.status }}" style="{{ 'background:#e0e7ff;color:#3730a3;' if app.status == 'draft' else '' }}">{{ 'In Progress' if app.status == 'draft' else app.status | capitalize }}</span></td>
+          <td>
+            {% set submitted = app.applicant_reqs | selectattr('is_submitted') | list | length %}
+            {% set total = app.applicant_reqs | length %}
+            {% if total > 0 %}
+              <div style="font-size:12px;color:#374151;margin-bottom:3px;">{{ submitted }}/{{ total }}</div>
+              <div class="progress-lpu" style="width:70px;">
+                <div class="progress-lpu-fill" style="width:{{ (submitted/total*100)|int }}%;"></div>
+              </div>
+            {% else %}—{% endif %}
+          </td>
+          <td style="font-size:11px;max-width:180px;">
+            {% if app.status == 'approved' %}
+              <span style="color:#16a34a;font-weight:600;">✓ Submit hardcopies to Scholarship Office (weekdays)</span>
+            {% elif app.status == 'draft' %}
+              <span style="color:#3730a3;">Upload all documents to submit</span>
+            {% elif app.status == 'rejected' and app.remarks %}
+              <span style="color:#6b7280;">{{ app.remarks[:80] }}{% if app.remarks|length > 80 %}…{% endif %}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if app.status == 'draft' %}
+              <a href="{{ url_for('apply', scholarship_id=app.scholarship_id) }}" class="btn-lpu btn-lpu-sm">Continue →</a>
+            {% elif app.status == 'approved' %}
+              <a href="{{ url_for('requirements', application_id=app.application_id) }}" class="btn-lpu-outline btn-lpu-sm">View Docs</a>
+            {% else %}
+              <a href="{{ url_for('requirements', application_id=app.application_id) }}" class="btn-lpu-outline btn-lpu-sm">View Docs</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:30px;color:#9ca3af;font-size:13px;">
+      <div style="font-size:36px;margin-bottom:8px;">📂</div>
+      You haven't applied to any scholarships yet.<br>
+      <a href="{{ url_for('scholarships') }}" style="color:var(--lpu-red);font-weight:600;">Browse scholarships →</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

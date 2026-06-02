@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block page_sub %}Scholarian — LPU Cavite Scholarship Management{% endblock %}
+
+{% block content %}
+<!-- Stats row -->
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-label">Total Scholarships</div>
+    <div class="stat-value">{{ total_scholarships }}</div>
+    <div class="stat-sub">{{ open_scholarships }} currently open</div>
+  </div>
+  <div class="stat-card gold-top">
+    <div class="stat-label">Total Applications</div>
+    <div class="stat-value gold">{{ total_applications }}</div>
+    <div class="stat-sub">{{ pending_apps }} pending review</div>
+  </div>
+  <div class="stat-card green-top">
+    <div class="stat-label">Approved</div>
+    <div class="stat-value green">{{ approved_apps }}</div>
+    <div class="stat-sub">{{ rejected_apps }} rejected</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Registered Students</div>
+    <div class="stat-value">{{ total_students }}</div>
+    <div class="stat-sub">Active applicants</div>
+  </div>
+</div>
+
+<!-- Recent Applications -->
+<div class="lpu-card">
+  <div class="lpu-card-header" style="justify-content:space-between;">
+    <h6>Recent Applications</h6>
+    <a href="{{ url_for('admin_applications') }}" style="color:#ffcccc;font-size:11px;text-decoration:none;">View all →</a>
+  </div>
+  <div class="gold-strip"></div>
+  <div class="lpu-card-body" style="padding:0;">
+    {% if recent_apps %}
+    <table class="lpu-table">
+      <thead>
+        <tr>
+          <th>Applicant</th>
+          <th>Scholarship</th>
+          <th>Applied On</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for app in recent_apps %}
+        <tr>
+          <td style="font-weight:600;">{{ app.applicant.full_name }}<br><span style="font-size:11px;color:#6b7280;">{{ app.applicant.student_no }}</span></td>
+          <td>{{ app.scholarship.name }}</td>
+          <td>{{ app.applied_at.strftime('%b %d, %Y') }}</td>
+          <td><span class="badge-{{ app.status }}">{{ app.status | capitalize }}</span></td>
+          <td>
+            <a href="{{ url_for('admin_applications') }}" class="btn-lpu-outline btn-lpu-sm">Review</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><div class="icon">📋</div>No applications yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

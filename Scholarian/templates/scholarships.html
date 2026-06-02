@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Scholarships{% endblock %}
+{% block page_title %}Available Scholarships{% endblock %}
+{% block page_sub %}Browse and apply for LPU Cavite scholarships{% endblock %}
+
+{% block content %}
+<div class="lpu-card">
+  <div class="lpu-card-header">
+    <h6>All Scholarships</h6>
+    <span style="color:#ffcccc;font-size:11px;">{{ scholarships | length }} program(s) listed</span>
+  </div>
+  <div class="gold-strip"></div>
+  <div class="lpu-card-body" style="padding:0;">
+    {% if scholarships %}
+    <table class="lpu-table">
+      <thead>
+        <tr>
+          <th>Scholarship Name</th>
+          <th>Description</th>
+          <th>Slots</th>
+          <th>Deadline</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scholarships %}
+        <tr>
+          <td style="font-weight:700;">{{ s.name }}</td>
+          <td style="max-width:260px;color:#374151;">{{ s.description[:80] + '…' if s.description and s.description|length > 80 else s.description or '—' }}</td>
+          <td>{{ s.slots_available }}</td>
+          <td>{{ s.deadline.strftime('%b %d, %Y') }}</td>
+          <td><span class="badge-{{ s.status }}">{{ s.status | capitalize }}</span></td>
+          <td>
+            {% if s.scholarship_id in applied_ids %}
+              <span style="font-size:12px;color:#16a34a;font-weight:600;">✓ Applied</span>
+            {% elif s.scholarship_id in draft_ids %}
+              <a href="{{ url_for('apply', scholarship_id=s.scholarship_id) }}" class="btn-lpu-outline btn-lpu-sm" style="color:#3730a3;border-color:#3730a3;">Continue →</a>
+            {% elif s.status == 'open' %}
+              <a href="{{ url_for('apply', scholarship_id=s.scholarship_id) }}" class="btn-lpu btn-lpu-sm">Apply</a>
+            {% else %}
+              <span style="font-size:12px;color:#9ca3af;">Closed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state"><div class="icon">🎓</div>No scholarships available yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

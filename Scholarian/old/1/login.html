@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="auth-card">
+  <div class="auth-card-header">
+    <div class="auth-logo">🏛️</div>
+    <div class="auth-title">Scholarian</div>
+    <div class="auth-subtitle">LPU Cavite Scholarship Management System</div>
+  </div>
+  <div class="auth-card-body">
+    <h6 style="font-size:13px;font-weight:700;color:#374151;margin-bottom:16px;">Student / Admin Sign In</h6>
+    <form method="POST">
+      <div style="margin-bottom:14px;">
+        <label class="lpu-form-label">Student Number / Username</label>
+        <input type="text" name="username" class="lpu-form-control" placeholder="e.g. 2023-2-00505" required autofocus>
+      </div>
+      <div style="margin-bottom:18px;">
+        <label class="lpu-form-label">Password</label>
+        <input type="password" name="password" class="lpu-form-control" placeholder="••••••••" required>
+      </div>
+      <button type="submit" class="btn-lpu" style="width:100%;text-align:center;">Sign In</button>
+    </form>
+  </div>
+  <div class="auth-card-footer">
+    No account yet? <a href="{{ url_for('register') }}">Register here</a>
+  </div>
+</div>
+{% endblock %}

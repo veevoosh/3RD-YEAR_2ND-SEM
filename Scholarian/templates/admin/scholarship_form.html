@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if scholarship else 'Add' }} Scholarship{% endblock %}
+{% block page_title %}{{ 'Edit' if scholarship else 'Add' }} Scholarship{% endblock %}
+{% block page_sub %}{{ scholarship.name if scholarship else 'Create a new scholarship program' }}{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;">
+  <div class="lpu-card">
+    <div class="lpu-card-header">
+      <h6>Scholarship Details</h6>
+    </div>
+    <div class="gold-strip"></div>
+    <div class="lpu-card-body">
+      <form method="POST">
+        <div style="margin-bottom:14px;">
+          <label class="lpu-form-label">Scholarship Name</label>
+          <input type="text" name="name" class="lpu-form-control" value="{{ scholarship.name if scholarship else '' }}" required placeholder="e.g. JPL (Jose P. Laurel) Scholarship">
+        </div>
+        <div style="margin-bottom:14px;">
+          <label class="lpu-form-label">Description</label>
+          <textarea name="description" class="lpu-form-control" rows="3" placeholder="Eligibility criteria and scholarship details…">{{ scholarship.description if scholarship else '' }}</textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px;">
+          <div>
+            <label class="lpu-form-label">Slots Available</label>
+            <input type="number" name="slots_available" class="lpu-form-control" value="{{ scholarship.slots_available if scholarship else 10 }}" min="0" required>
+          </div>
+          <div>
+            <label class="lpu-form-label">Deadline</label>
+            <input type="date" name="deadline" class="lpu-form-control" value="{{ scholarship.deadline.strftime('%Y-%m-%d') if scholarship else '' }}" required>
+          </div>
+          <div>
+            <label class="lpu-form-label">Status</label>
+            <select name="status" class="lpu-form-control">
+              <option value="open" {{ 'selected' if scholarship and scholarship.status=='open' else '' }}>Open</option>
+              <option value="closed" {{ 'selected' if scholarship and scholarship.status=='closed' else '' }}>Closed</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Requirements -->
+        <div style="margin-bottom:20px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <label class="lpu-form-label" style="margin:0;">Document Requirements</label>
+            <button type="button" class="btn-lpu-outline btn-lpu-sm" onclick="addReq()">+ Add Requirement</button>
+          </div>
+          <div id="req-list">
+            {% if scholarship and scholarship.requirements %}
+              {% for req in scholarship.requirements %}
+              <div class="req-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;">
+                <input type="text" name="req_name[]" class="lpu-form-control" placeholder="Requirement name" value="{{ req.requirement_name }}">
+                <input type="text" name="req_desc[]" class="lpu-form-control" placeholder="Description (optional)" value="{{ req.description or '' }}">
+                <button type="button" onclick="this.closest('.req-row').remove()" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px;">✕</button>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="req-row" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;">
+                <input type="text" name="req_name[]" class="lpu-form-control" placeholder="e.g. Certificate of Grades">
+                <input type="text" name="req_desc[]" class="lpu-form-control" placeholder="Description (optional)">
+                <button type="button" onclick="this.closest('.req-row').remove()" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px;">✕</button>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end;">
+          <a href="{{ url_for('admin_scholarships') }}" class="btn-lpu-outline">Cancel</a>
+          <button type="submit" class="btn-lpu">{{ 'Save Changes' if scholarship else 'Create Scholarship' }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function addReq() {
+  const row = document.createElement('div');
+  row.className = 'req-row';
+  row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;';
+  row.innerHTML = `
+    <input type="text" name="req_name[]" class="lpu-form-control" placeholder="e.g. Certificate of Grades">
+    <input type="text" name="req_desc[]" class="lpu-form-control" placeholder="Description (optional)">
+    <button type="button" onclick="this.closest('.req-row').remove()" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:13px;">✕</button>
+  `;
+  document.getElementById('req-list').appendChild(row);
+}
+</script>
+{% endblock %}
